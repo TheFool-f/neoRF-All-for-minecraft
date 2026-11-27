@@ -1,0 +1,24 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# Django 数据库（极其重要！）
+*.sqlite3
+db.sqlite3
+
+# Django 配置文件
+settings.py
+
+#minecraft启动app
+minecraftserver/
+
+# IDE 和系统文件
+.vscode/
+.idea/
+.DS_Store

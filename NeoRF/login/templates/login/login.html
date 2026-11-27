@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: sans-serif;
+        }
+        body {
+            background-color: #f2f2f2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .login-box {
+            width: 320px;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px #00000015;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 24px;
+            color: #333;
+        }
+        .item {
+            margin-bottom: 16px;
+        }
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            background-color: #2563eb;
+            color: #fff;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        .msg {
+            margin-top:16px;
+            text-align:center;
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h2>账号登录</h2>
+        <form id="loginForm">
+            {% csrf_token %}
+            <div class="item">
+                <input type="text" id="username" placeholder="输入用户名" required>
+            </div>
+            <div class="item">
+                <input type="password" id="password" placeholder="输入密码" required>
+            </div>
+            <button type="submit">登录</button>
+        </form>
+        <div class="msg" id="message"></div>
+    </div>
+
+    <script>
+    const form = document.getElementById('loginForm');
+    const msgBox = document.getElementById('message');
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+
+        // 从 Django 模板渲染的 {% csrf_token %} 中读取 token
+        const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+        const csrftoken = csrfInput ? csrfInput.value : '';
+
+        // 简单的本地校验，避免空提交
+        if (!username || !password) {
+            msgBox.style.color = "red";
+            msgBox.innerText = "❌请输入账号和密码";
+            return;
+        }
+
+        try {
+            const res = await fetch("/login/", {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrftoken,
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: new URLSearchParams({ username, password }).toString(),
+                credentials: "same-origin"   // 确保携带 session cookie
+            });
+
+            // 后端返回的是 JSON，统一先解析
+            let data = null;
+            try {
+                data = await res.json();
+            } catch (parseErr) {
+                // 后端返回的不是 JSON（比如 500 错误页），兜底处理
+                msgBox.style.color = "red";
+                msgBox.innerText = "❌服务器返回异常";
+                return;
+            }
+
+            // 成功条件：HTTP 2xx 且 success 为 true
+            if (res.ok && data.success) {
+                msgBox.style.color = "green";
+                msgBox.innerText = "✅登录成功";
+                // 跳转目标由后端返回，默认回首页
+                const target = data.redirect || "/";
+                setTimeout(() => { window.location.href = target; }, 800);
+            } else {
+                msgBox.style.color = "red";
+                msgBox.innerText = "❌" + (data.error || "账号或密码错误");
+            }
+
+        } catch (err) {
+            // 网络层错误（断网、跨域、请求被拦截等）
+            msgBox.style.color = "red";
+            msgBox.innerText = "❌网络请求失败，请稍后重试";
+        }
+    });
+</script>
+</body>
+</html>
